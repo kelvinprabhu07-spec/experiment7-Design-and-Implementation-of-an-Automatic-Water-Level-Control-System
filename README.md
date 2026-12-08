@@ -113,7 +113,79 @@ The water-level information is displayed on the **Wokwi Serial Monitor** using U
 ---
 
 ## Program
+~~~c
 
+#include "main.h"
+#include <stdio.h>
+#include <string.h>
+
+ADC_HandleTypeDef hadc;
+UART_HandleTypeDef huart2;
+
+char msg[100];
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+
+    MX_GPIO_Init();
+    MX_ADC_Init();
+    MX_USART2_UART_Init();
+
+    uint32_t adc_value;
+    float percentage;
+
+    while (1)
+    {
+        // Start ADC conversion
+        HAL_ADC_Start(&hadc);
+
+        // Wait for conversion
+        HAL_ADC_PollForConversion(&hadc, HAL_MAX_DELAY);
+
+        // Read ADC value
+        adc_value = HAL_ADC_GetValue(&hadc);
+
+        // Stop ADC
+        HAL_ADC_Stop(&hadc);
+
+        // Calculate water level percentage
+        percentage = (adc_value * 100.0f) / 4095.0f;
+
+        // Classify water level
+        char *status;
+
+        if (percentage <= 30)
+        {
+            status = "LOW";
+        }
+        else if (percentage <= 70)
+        {
+            status = "MEDIUM";
+        }
+        else
+        {
+            status = "HIGH";
+        }
+
+        // Display output through UART
+        sprintf(msg,
+                "ADC Value: %lu\r\nWater Level: %.0f%%\r\nStatus: %s\r\n\r\n",
+                (unsigned long)adc_value,
+                percentage,
+                status);
+
+        HAL_UART_Transmit(&huart2,
+                          (uint8_t *)msg,
+                          strlen(msg),
+                          HAL_MAX_DELAY);
+
+        HAL_Delay(1000);
+    }
+}
+
+~~~
 
 ## Circuit Connections
 
